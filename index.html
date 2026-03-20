@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一日三餐：代謝防衛戰</title>
+    <style>
+        :root {
+            --primary: #2E7D32;
+            --accent: #FF8F00;
+            --bg: #F9FBE7;
+            --card-bg: rgba(255, 255, 255, 0.95);
+        }
+
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background: linear-gradient(135deg, #DCEDC8 0%, #F1F8E9 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 500px;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 時光進度條 */
+        .timeline {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            position: relative;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #E0E0E0;
+            z-index: 0;
+        }
+        .step {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid #E0E0E0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            z-index: 1;
+            transition: 0.3s;
+        }
+        .step.active { border-color: var(--primary); background: var(--secondary); color: var(--primary); font-weight: bold; transform: scale(1.2); }
+        .step.finished { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .meal-time {
+            font-size: 0.9rem;
+            color: var(--accent);
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        h2 { margin: 10px 0; color: var(--primary); font-size: 1.5rem; }
+
+        .scenario-img {
+            width: 100%;
+            height: 150px;
+            background: #f0f0f0;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+        }
+
+        .option {
+            display: block;
+            width: 100%;
+            padding: 15px 20px;
+            margin: 10px 0;
+            background: white;
+            border: 2px solid #EEE;
+            border-radius: 12px;
+            text-align: left;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .option:hover { border-color: var(--primary); background: #F1F8E9; }
+        .option.correct { background: #C8E6C9; border-color: #4CAF50; }
+        .option.wrong { background: #FFCDD2; border-color: #F44336; }
+
+        #feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            background: #FFF9C4;
+            display: none;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            border-left: 5px solid #FBC02D;
+        }
+
+        .next-btn {
+            margin-top: 15px;
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="timeline" id="timeline">
+        <div class="step">1</div>
+        <div class="step">2</div>
+        <div class="step">3</div>
+        <div class="step">4</div>
+        <div class="step">5</div>
+    </div>
+
+    <div id="quiz-content">
+        <div class="meal-time" id="meal-label">MORNING</div>
+        <h2 id="question-title">加載中...</h2>
+        <div class="scenario-img" id="scenario-icon">🍳</div>
+        <div id="options-container"></div>
+        <div id="feedback"></div>
+        <button class="next-btn" id="next-btn" onclick="nextStage()">進入下一餐 ➔</button>
+    </div>
+</div>
+
+<script>
+    const stages = [
+        {
+            time: "08:00 AM 早餐時光",
+            icon: "☕",
+            q: "趕著上班，你在早餐店點了一份熱狗蛋餅，飲料該怎麼選最能「預防代謝症候群」？",
+            options: [
+                { text: "大冰奶（奶精是靈魂）", score: 0, exp: "⚠️ 奶精含有反式脂肪且糖分高，會增加腹部脂肪與三酸甘油酯！" },
+                { text: "現打 500ml 柳橙汁（補維他命C）", score: 1, exp: "⚠️ 注意！濾渣果汁少了纖維，大量果糖會讓肝臟迅速轉化為脂肪。" },
+                { text: "無糖豆漿或黑咖啡", score: 3, exp: "✅ 聰明選擇！優質蛋白與無糖飲料能穩定血糖，避免胰島素過度飆升。" }
+            ]
+        },
+        {
+            time: "12:30 PM 商業午餐",
+            icon: "🍱",
+            q: "點了排骨便當，為了改善「胰島素阻抗」，你決定調整吃東西的順序：",
+            options: [
+                { text: "先吃排骨補充蛋白質", score: 2, exp: "👌 不錯，但還有更好的選擇。" },
+                { text: "先吃配菜裡的綠色蔬菜", score: 3, exp: "✅ 正確！纖維先墊底能減緩後續澱粉轉化成血糖的速度，守護代謝指標。" },
+                { text: "大口吃白飯配排骨最爽", score: 0, exp: "❌ 精製澱粉首發會導致血糖暴漲，讓胰島素很疲累。" }
+            ]
+        },
+        {
+            time: "03:30 PM 辦公室下午茶",
+            icon: "🍰",
+            q: "同事點了甜甜圈外送，你這時剛好有點餓，該怎麼應對？",
+            options: [
+                { text: "吃半個就好，淺嚐即止", score: 1, exp: "😅 有自制力，但精製糖仍會影響血糖穩定。" },
+                { text: "改吃抽屜裡的無調味堅果", score: 3, exp: "✅ 滿分！好脂肪能提供飽足感，且不影響血糖指標。" },
+                { text: "既然要吃就吃一整顆，加珍珠奶茶", score: 0, exp: "🚨 代謝警報！這組高醣高油組合是腰圍超標的最短路徑。" }
+            ]
+        },
+        {
+            time: "07:00 PM 晚餐應酬",
+            icon: "🍺",
+            q: "居酒屋聚餐，面對菜單上的酒精與美食，你的決策是？",
+            options: [
+                { text: "烤鯖魚配無糖烏龍茶", score: 3, exp: "✅ 完美！Omega-3 幫助抗發炎，無糖茶無負擔。" },
+                { text: "醬燒雞肉串配大杯啤酒", score: 0, exp: "❌ 酒精+高鹽醬汁，會讓血壓與三酸甘油酯同時亮紅燈！" },
+                { text: "只吃毛豆跟鹽酥雞", score: 1, exp: "⚠️ 毛豆很好，但炸物（鹽酥雞）的油脂對心血管不利。" }
+            ]
+        },
+        {
+            time: "10:30 PM 宵夜誘惑",
+            icon: "🍜",
+            q: "追劇到一半肚子餓了，這時該怎麼辦？",
+            options: [
+                { text: "喝一杯溫開水或熱牛奶後去睡覺", score: 3, exp: "✅ 太棒了！充足睡眠比宵夜更能維持代謝平衡。" },
+                { text: "煮一碗泡麵加蛋", score: 0, exp: "❌ 高鈉泡麵會讓水分滯留導致血壓上升，宵夜熱量更易囤積。" },
+                { text: "吃水果（如蘋果）墊墊胃", score: 2, exp: "👌 比起澱粉好，但睡前吃糖分仍會影響代謝功能。" }
+            ]
+        }
+    ];
+
+    let currentStage = 0;
+    let totalScore = 0;
+
+    function renderStage() {
+        const stage = stages[currentStage];
+        document.getElementById("meal-label").innerText = stage.time;
+        document.getElementById("question-title").innerText = stage.q;
+        document.getElementById("scenario-icon").innerText = stage.icon;
+        document.getElementById("feedback").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+
+        const optionsDiv = document.getElementById("options-container");
+        optionsDiv.innerHTML = "";
+
+        // 更新進度條
+        const steps = document.querySelectorAll(".step");
+        steps.forEach((s, i) => {
+            s.className = "step";
+            if (i < currentStage) s.classList.add("finished");
+            if (i === currentStage) s.classList.add("active");
+        });
+
+        stage.options.forEach((opt, index) => {
+            const btn = document.createElement("button");
+            btn.className = "option";
+            btn.innerText = opt.text;
+            btn.onclick = () => selectOption(opt, btn);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function selectOption(opt, btn) {
+        const allBtns = document.querySelectorAll(".option");
+        allBtns.forEach(b => b.disabled = true);
+
+        if (opt.score === 3) btn.classList.add("correct");
+        else if (opt.score === 0) btn.classList.add("wrong");
+        else btn.style.borderColor = "#FBC02D";
+
+        totalScore += opt.score;
+        const fb = document.getElementById("feedback");
+        fb.innerHTML = opt.exp;
+        fb.style.display = "block";
+        document.getElementById("next-btn").style.display = "block";
+    }
+
+    function nextStage() {
+        currentStage++;
+        if (currentStage < stages.length) {
+            renderStage();
+        } else {
+            showFinalResult();
+        }
+    }
+
+    function showFinalResult() {
+        let title = "";
+        let msg = "";
+        const maxScore = stages.length * 3;
+
+        if (totalScore >= 13) { title = "🏆 代謝防衛大師"; msg = "你的生活選擇非常健康！繼續保持，慢性病將遠離你。"; }
+        else if (totalScore >= 8) { title = "⚠️ 代謝亞健康"; msg = "你的飲食潛伏著危機，小心腹部脂肪正在悄悄囤積喔！"; }
+        else { title = "🚨 代謝高風險"; msg = "身體已發出求救訊號！建議諮詢營養師，重新檢視三餐習慣。"; }
+
+        document.getElementById("quiz-content").innerHTML = `
+            <div style="text-align:center;">
+                <h1 style="font-size:3rem;">${totalScore >= 13 ? '🥗' : '🍔'}</h1>
+                <h2>${title}</h2>
+                <p>總體健康點數：${totalScore} / ${maxScore}</p>
+                <p style="color:#666; font-size:0.9rem; line-height:1.6;">${msg}</p>
+                <button class="next-btn" style="display:block;" onclick="location.reload()">重新挑戰一日生活</button>
+            </div>
+        `;
+    }
+
+    renderStage();
+</script>
+
+</body>
+</html>
